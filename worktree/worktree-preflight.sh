@@ -90,7 +90,7 @@ worktree_jobs() {
       [[ "$(ps -p "$_pp" -o comm= 2>/dev/null)" == (*/|)claude ]] || continue
     fi
     case "$args" in
-      *claude*|*/fish*|*zsh*|*bash*|*agtermctl*|*caffeinate*|*"sleep "*|*.claude/plugins/*) continue ;;
+      *claude*|-fish|*/fish*|*zsh*|*bash*|*agtermctl*|*caffeinate*|*"sleep "*|*.claude/plugins/*) continue ;;
       # harness's own residents. window-tint.py is the one that bit: a SINGLETON
       # watcher whose cwd is whichever session started it, so whenever that was a
       # worktree session, ⌘⌥⇧T refused to tear it down — "pid N still running
