@@ -115,6 +115,19 @@ if [[ -f "$ws_state" ]]; then
   # offset 5 of the port block is the workspace's PostgreSQL (infra/worktree/setup.sh)
   [[ -n "$base_port_used" ]] && pg_port=$((base_port_used + 5))
 fi
+# The real port is the one setup wrote to `.pg_service.conf`: when base+5 is taken, setup falls back
+# to the next free port, and base+5 then answers for a NEIGHBOUR's container (2026-11-29, dt279: 9022
+# was another workspace's DB, ours was 9023, and the verify said «9022 answers»).
+svc_port="$(sed -n 's/^port=//p' "$wt/.pg_service.conf" 2>/dev/null | head -1)"
+[[ -n "$svc_port" ]] && pg_port="$svc_port"
+# a CLI config kept from an earlier provisioning still names that run's port (setup picks base+5..+9 and
+# rewrites only its template port), so a seed truncates whatever DB now sits there — a neighbour's
+if [[ -n "$svc_port" && -n "$base_port_used" ]]; then
+  for p in {$((base_port_used + 5))..$((base_port_used + 9))}; do
+    [[ "$p" != "$svc_port" ]] && grep -qE "^[[:space:]]*port:[[:space:]]*$p\$" "$wt/apps/cli/hccrc.yml" 2>/dev/null &&
+      { verify_ok=0; verify_notes+=("pg port mismatch: apps/cli/hccrc.yml still says $p, the DB is on $svc_port — fix it before any seed"); }
+  done
+fi
 if [[ -n "$pg_port" ]]; then
   if nc -z 127.0.0.1 "$pg_port" >/dev/null 2>&1; then
     verify_notes+=("pg 127.0.0.1:$pg_port answers")
@@ -159,7 +172,7 @@ mkdir -p "$wt/.harness"
 } > "$wt/.harness/provisioned"
 
 print ""
-for n in "${verify_notes[@]}"; do print "   ✔ $n" | sed "s/✔ \(.*nothing listens.*\|.*missing.*\|.*FAILED.*\)/✘ \1/"; done
+for n in "${verify_notes[@]}"; do print "   ✔ $n" | sed -E "s/✔ (.*(nothing listens|missing|FAILED|mismatch).*)/✘ \1/"; done
 if (( rc == 0 && verify_ok )); then
   print "\n🎉 worktree ready: $wt"
   [[ -n "$base_port_used" ]] && print "   ports: base $base_port_used · pg $pg_port  (also in .harness/provisioned)"
