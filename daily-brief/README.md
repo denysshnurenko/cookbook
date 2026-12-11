@@ -36,7 +36,7 @@
 ```bash
 mkdir -p ~/.claude/skills/daily-brief/helpers
 cp AGENTS.md            ~/.claude/skills/daily-brief/SKILL.md
-cp collect-github.sh crossref.py post-as-bot.py ~/.claude/skills/daily-brief/helpers/
+cp collect-github.sh crossref.py post-as-bot.py agenda.py ~/.claude/skills/daily-brief/helpers/
 cp config.example.json  ~/.claude/skills/daily-brief/config.json
 ```
 
@@ -72,6 +72,24 @@ security add-generic-password -a "$USER" -s slack-daily-brief-bot-token -w '<bot
 Повертаєшся після кількох днів відсутності — став `--from`/`--to` руками. Скіл навмисно не
 вгадує пропуски.
 
+## «на дейлік»
+
+Посеред роботи часто думаєш «це треба сказати на стендапі» — і до ранку забуваєш. Тому в
+будь-якій сесії можна сказати агенту «на дейлік: Робіну — хто рев'юїть міграцію». Агент
+записує пункт у список (`agenda.py add`) і відповідає одним рядком. Роботу це не перериває.
+
+Наступний бриф показує список **тобі в чаті** — ніколи в канвасі, бо канвас читає команда.
+Після цього пункти йдуть в архів (`agenda.py shown`). Не встиг сказати — запиши ще раз.
+
+```bash
+python3 agenda.py add "<пункт>" --from "<назва сесії>"   # «на дейлік: …»
+python3 agenda.py list                                     # «що в мене на дейлік»
+```
+
+Список лежить у `~/.local/state/standup/agenda.json`; інший шлях — через `AGENDA_FILE`.
+Щоб агент ловив фразу в будь-якій сесії, а не лише в сесії брифу, додай у глобальний
+`CLAUDE.md` (або окремий skill) рядок: «"на дейлік: X" → запусти `agenda.py add`».
+
 ## Чесно про обмеження
 
 **Дані з трекера — наближення, а не факт.** MCP трекера зазвичай не має ні журналу активності
@@ -104,6 +122,7 @@ user-group у пошук не потрапляють.
 | `crossref.py` | групує всі артефакти під id задачі |
 | `post-as-bot.py` | markdown → Slack mrkdwn і публікація ботом; `--show`, `--update <ts>` |
 | `config.example.json` | шаблон конфіга |
+| `agenda.py` | список «на дейлік»: `add`, `list`, `shown`; шлях — `AGENDA_FILE` |
 
 У моїй версії є ще четверте джерело — власні сесії Claude Code (про що я думав, які гіпотези
 перевіряв). Сюди не поклав: воно надто прив'язане до мого налаштування, а цінність рецепта — у

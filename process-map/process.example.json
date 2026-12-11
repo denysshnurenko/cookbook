@@ -1,0 +1,99 @@
+{
+  "_note": [
+    "A FICTIONAL team. Copy to process.json and describe your own: people, every status, rules.",
+    "`ball` decides whether a ticket is the user's next move:",
+    "  me        - the user's move, when the ticket is assigned to them",
+    "  me_always - the user's move whoever is assigned (release duty)",
+    "  others    - someone else owes the next move; the user only watches",
+    "  rare      - usually not the user's; see rare_note",
+    "  nobody    - terminal",
+    "`next`: absent = not written down; null = the team has NOT confirmed it, so an agent must ask."
+  ],
+  "skill": {
+    "name": "team-process",
+    "tracker": "the tracker",
+    "description": "How work moves through the tracker in this team: what every workflow status MEANS,\nwho owns it, and whether the ball is with the user or with someone else. Use BEFORE saying\nanything about a status, a release, who moves a ticket next, or how long a column will take.\nThe tracker cannot answer this: no permission governs moving a ticket between columns, so\ncolumn ownership is a team convention written down nowhere else. Triggers on: \"release\",\n\"Fix Needed\", \"Ready for Prod\", \"who moves this\", \"workflow status\", \"why is it stuck\"."
+  },
+  "people": {
+    "_note": "Keyed by tracker id: a name has three or four spellings, an id has one.",
+    "u-alex": {
+      "short": "Alex",
+      "aliases": ["Alexander Moore", "alex.m"],
+      "github": "alex-example",
+      "role": "backend developer; release owner of the team",
+      "is_me": true
+    },
+    "u-sam": {
+      "short": "Sam",
+      "aliases": ["Samantha Reed", "Sammy"],
+      "role": "project manager; does the product review on every tier",
+      "call": "Sam. Never \"Samantha\" in chat: she asked for Sam."
+    },
+    "u-kim": {
+      "short": "Kim",
+      "aliases": ["Kim Park", "kpark"],
+      "github": "kim-example",
+      "role": "QA engineer"
+    },
+    "u-robin": {
+      "short": "Robin",
+      "aliases": ["Robin Hale"],
+      "github": "robin-example",
+      "role": "frontend developer, and Alex's code reviewer (as Alex is Robin's)"
+    }
+  },
+  "conventions": {
+    "code_review_pairing": {
+      "means": "A PR is reviewed by the OTHER developer: Alex's ticket goes to Robin, Robin's to Alex.",
+      "note": "The review duty arrives over GitHub, not the tracker: the colleague's ticket is not assigned to the reviewer."
+    },
+    "who_moves_out_of_code_review": "The ticket's assignee, NOT the reviewer.",
+    "qa_prefix": {
+      "marker": "[QA]",
+      "means": "A ticket whose name starts with [QA] is Kim's own work; Kim moves it through every column."
+    }
+  },
+  "teams": {
+    "team-core": {
+      "name": "Core",
+      "watched": true,
+      "projects": ["Web app", "Mobile app"],
+      "statuses": {
+        "Open": {"ball": "others", "owner": "u-sam",
+          "means": "Not triaged yet. The PM decides if it is ready to build."},
+        "Ready for Development": {"ball": "me", "owner": "assignee",
+          "means": "Ready to be picked up by the assigned developer."},
+        "In Progress": {"ball": "me", "owner": "assignee",
+          "means": "Being built."},
+        "Code Review": {"ball": "others", "owner": "the other developer",
+          "means": "The PR waits for the other developer's review. The assignee waits too."},
+        "DEV: Ready for Testing": {"ball": "others", "owner": "u-kim",
+          "means": "Deployed to DEV, waiting for QA."},
+        "DEV: Fix Needed": {"ball": "me", "owner": "assignee",
+          "autofix": true, "autofix_next": "DEV: Ready for Testing",
+          "means": "QA sent it back. An agent reads the QA report, fixes, deploys and moves it back."},
+        "DEV: Review": {"ball": "others", "owner": "u-sam", "next": "STAGE: Ready for Testing",
+          "means": "PRODUCT review by the PM, not a code review."},
+        "STAGE: Ready for Testing": {"ball": "others", "owner": "u-kim",
+          "means": "On STAGE, waiting for QA."},
+        "STAGE: Fix Needed": {"ball": "me", "owner": "assignee",
+          "autofix": true, "autofix_next": "STAGE: Ready for Testing",
+          "means": "QA sent it back from STAGE."},
+        "STAGE: Review": {"ball": "others", "owner": "u-sam", "next": "Ready for Prod",
+          "means": "PRODUCT review by the PM. It sits after testing, but it is not a sign-off step."},
+        "STAGE: Ready for Demo": {"ball": "others", "owner": "u-sam", "active": false,
+          "means": "Meant for a customer demo before release. Nobody uses it today."},
+        "Ready for Prod": {"ball": "me_always", "owner": "u-alex",
+          "means": "Waiting for the release. Every ticket here is Alex's, whoever is assigned."},
+        "Stuck": {"ball": "others", "owner": "u-sam", "next": null,
+          "means": "Blocked by something outside the team. The PM owns unblocking it."},
+        "Done": {"ball": "nobody", "terminal": true, "means": "Finished."}
+      }
+    },
+    "team-ops": {
+      "name": "Ops",
+      "watched": false,
+      "note": "Listed so an agent knows it exists. Its board has other status names: never reuse Core's names there."
+    }
+  }
+}

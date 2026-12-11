@@ -243,6 +243,23 @@ and open it over THIS session, so it is waiting there when the user comes to the
 Skip silently outside agterm, on `--dry-run`, or if any of it fails: the Slack post in 6b is
 the delivery, this is a view of it.
 
+### Step 6d — The standup agenda (to the user, never to the team)
+
+```bash
+python3 <recipe>/agenda.py list
+```
+
+If it prints items, show them to the user **in the chat** under `🗣 Що сказати`, one line each,
+as printed. Never put them into the canvas or the channel message: the team reads those. Then
+run `python3 <recipe>/agenda.py shown` to archive them. On `--dry-run`, list but do not call
+`shown`. `(порожньо)` means no items: print nothing.
+
+Items are added from any session, not only this one. When the user says «на дейлік: X» (or
+«скажу на дейліку», «додай в дейлік») during other work, run
+`python3 <recipe>/agenda.py add "X" --from "<session name>"` without asking, and reply with the
+script's one line. Keep the user's own words. The store is `$AGENDA_FILE`, default
+`~/.local/state/standup/agenda.json`.
+
 ### Step 7 — Resolve the destination
 
 1. `config.json` `channels` map — if the name is there, use the id and skip searching.
