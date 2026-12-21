@@ -167,7 +167,8 @@ fi
 # `--workspace active` was correct only for the hand-run path, where the shell is already inside
 # the repo. The ticket picker calls this script in an overlay on whatever session is in front of
 # me, so taking a ticket while reading another project filed its worktree in that project's
-# workspace (user, 2026-08-28).
+# workspace (user, 2026-08-28). The review and parking workspaces never count: colleagues' PR sessions
+# live under the same .worktrees/ and outscored the repo's own (2026-12-21).
 # Derived from live state instead of a config file: the workspace already holding the most
 # sessions for this checkout IS this repo's workspace, and it needs no upkeep when a repo is
 # added or a workspace renamed. A repo with no sessions anywhere has no right answer, and that
@@ -178,8 +179,11 @@ fi
 ws="active"; win_args=()
 best_n=0
 for wid in $(agtermctl window list --json 2>/dev/null | jq -r '.result.windows[]? | select(.open) | .id'); do
-  hit="$(agtermctl tree --json --window "$wid" 2>/dev/null | jq -r --arg m "$root" --arg w "${root}.worktrees/" '
+  hit="$(agtermctl tree --json --window "$wid" 2>/dev/null | jq -r --arg m "$root" --arg w "${root}.worktrees/" \
+      --arg rev "${HARNESS_REVIEW_WORKSPACE:-code review}" --arg qa "${HARNESS_QA_WS:-за колегами}" \
+      --arg qaid "$(cat "$HOME/.config/harness/state/dispatcher/qa-ws.id" 2>/dev/null)" '
     [ .result.tree.workspaces[]
+      | select(.name != $rev and .name != $qa and .id != $qaid)
       | { id: .id,
           n: ([ .sessions[]? | (.cwd // "")
                 | select(. == $m or startswith($m + "/") or startswith($w)) ] | length) }
